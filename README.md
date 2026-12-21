@@ -86,3 +86,37 @@ Supported image inputs are JPG, PNG, static GIF, BMP, and single-page TIFF. Anim
 Limits: 1–20 images, 20 MB/file, 80 MB total input, 12 million pixels and 12000 px/side per image, 40 million decoded input/output pixels per batch, and 60 MB encoded batch output. HTML output is limited to 10 pages and 40 million pixels. The servlet upload envelope is 20 MB/file and 85 MB/request. Processing is synchronous and files are not deliberately persisted by the image service; the servlet container may spool uploads temporarily. Browser cancellation stops waiting for the response and does not interrupt work already running on the server.
 
 Run tests with `mvn test`; image and PDF tests run in headless mode. Deploy the updated backend together with the frontend for `/api/image/*` to be available on a hosted installation. No new runtime dependencies, credentials, or AI models are required.
+
+## Line cleanup and UUID batches
+
+`POST /api/text/lines` accepts a body like the following.
+
+```json
+{"value":" Beta \nalpha\nBETA","trim":true,"removeBlank":true,"unique":true,"ignoreCase":true,"sort":"asc"}
+```
+
+The service trims lines, removes blanks, keeps the first spelling of duplicates, then sorts. Each boolean defaults to false. Sort accepts `none` (default), `asc`, or `desc`. The response stores LF-separated text in `data.result`.
+
+`POST /api/uuid/batch?count=25` returns an array of version 4 UUID strings in `data`. Count must be an integer from 1 through 1000. The single UUID endpoint remains available. Validation accepts standard 8-4-4-4-12 groups or 32 hexadecimal digits and returns the lowercase hyphenated form.
+
+## Java record generator
+
+`POST /api/java/record` accepts a Java type name and a string containing one JSON object.
+
+```json
+{"name":"OrderDto","value":"{\"order-id\":42,\"items\":[{\"sku\":\"ABC\"},{\"price\":2.50}]}"}
+```
+
+Save `data.result` as `OrderDto.java` and add your package declaration. The generated Java 17 source uses nested records, boxed numbers, BigDecimal for decimals and List for arrays. Fields from all object elements in an array are combined. Empty arrays, null-only values and incompatible element types use Object as the fallback type. Renamed fields use Jackson 2 JsonProperty annotations. Review sample-based types before use.
+
+The endpoint only generates text. It accepts up to 200,000 input characters, 200 fields per record and 20 nesting levels. The frontend processes stack traces and thread dumps locally.
+
+## Spring cron preview
+
+Send a POST to `/api/java/cron` with a six-field Spring expression or supported macro.
+
+```json
+{"expression":"0 30 9 * * MON-FRI","zoneId":"Asia/Kolkata","start":"2026-12-18T10:00","count":5}
+```
+
+Each item in `data` contains the local time with its offset and the corresponding UTC instant. Runs begin strictly after the supplied local time. A missing or empty start uses the current time. A missing zone defaults to UTC. The API rejects ambiguous or nonexistent start times, expressions longer than 256 characters and counts outside 1–50. Previewing does not schedule a job.
