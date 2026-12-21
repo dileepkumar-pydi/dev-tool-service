@@ -2,6 +2,8 @@ package com.devtool.service;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +15,7 @@ import java.util.regex.PatternSyntaxException;
 import org.springframework.stereotype.Service;
 
 import com.devtool.dto.DiffLineResponse;
+import com.devtool.dto.LineCleanupRequest;
 import com.devtool.dto.RegexMatchResponse;
 
 @Service
@@ -21,7 +24,7 @@ public class TextToolService {
 	public Map<String, List<String>> supportedTools() {
 		Map<String, List<String>> tools = new LinkedHashMap<>();
 		tools.put("textTools", List.of("Diff Checker", "Case Converter", "Sentence Case", "Reverse Text",
-				"Slug Generator", "Regex Tester", "Word Counter", "Character Counter"));
+				"Slug Generator", "Regex Tester", "Word Counter", "Character Counter", "Line Cleanup"));
 		return tools;
 	}
 
@@ -85,6 +88,35 @@ public class TextToolService {
 		};
 	}
 
+	public String cleanLines(LineCleanupRequest request) {
+		if (request.value() == null) {
+			throw new IllegalArgumentException("Enter text to clean.");
+		}
+		String sort = safeValue(request.sort());
+		if (!List.of("", "none", "asc", "desc").contains(sort)) {
+			throw new IllegalArgumentException("Sort must be none, asc or desc.");
+		}
+
+		List<String> lines = new ArrayList<>();
+		var seen = new HashSet<String>();
+		for (String raw : normalizeLines(request.value())) {
+			String line = request.trim() ? raw.strip() : raw;
+			if (request.removeBlank() && line.isBlank()) {
+				continue;
+			}
+			if (request.unique() && !seen.add(request.ignoreCase() ? line.toLowerCase(Locale.ROOT) : line)) {
+				continue;
+			}
+			lines.add(line);
+		}
+		if ("asc".equals(sort) || "desc".equals(sort)) {
+			Comparator<String> order = request.ignoreCase()
+					? Comparator.comparing(line -> line.toLowerCase(Locale.ROOT)) : Comparator.naturalOrder();
+			lines.sort("desc".equals(sort) ? order.reversed() : order);
+		}
+		return String.join("\n", lines);
+	}
+
 	public String slugify(String value) {
 		String normalized = Normalizer.normalize(safeValue(value), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
 		return normalized.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
@@ -137,7 +169,7 @@ public class TextToolService {
 	}
 
 	private String joinCapitalized(List<String> words) {
-		return words.stream().map(this::capitalize).reduce("", String::concat);
+		return words.stream().map(this::capitalize).collect(java.util.stream.Collectors.joining());
 	}
 
 	private List<String> lowercaseWords(List<String> words) {

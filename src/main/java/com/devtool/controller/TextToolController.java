@@ -15,6 +15,7 @@ import com.devtool.dto.ApiResponse;
 import com.devtool.dto.CaseConvertRequest;
 import com.devtool.dto.DiffResponse;
 import com.devtool.dto.ErrorResponse;
+import com.devtool.dto.LineCleanupRequest;
 import com.devtool.dto.PairTextRequest;
 import com.devtool.dto.RegexRequest;
 import com.devtool.dto.RegexTestResponse;
@@ -52,6 +53,12 @@ public class TextToolController {
 	public ApiResponse<TextCaseResponse> convertCase(@RequestBody CaseConvertRequest request) {
 		return apiResponseFactory.success(new TextCaseResponse("Case Converter", request.targetCase(),
 				textToolService.convertCase(request.value(), request.targetCase())), "Text case converted successfully");
+	}
+
+	@PostMapping("/lines")
+	public ApiResponse<ValueResponse> cleanLines(@RequestBody LineCleanupRequest request) {
+		return apiResponseFactory.success(new ValueResponse("Line Cleanup", textToolService.cleanLines(request)),
+				"Line cleanup complete.");
 	}
 
 	@PostMapping("/slug")
