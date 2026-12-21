@@ -20,6 +20,14 @@ The service now includes `/api/json` endpoints for:
 - JSON escape and unescape
 - JSON path query with JSON Pointer syntax like `/user/name`
 
+| POST route | Result |
+| --- | --- |
+| `/api/json/sort-keys` | Recursively sorted object keys with array order preserved |
+| `/api/json/to-jsonl` | One compact JSON value per array item, separated by LF |
+| `/api/json/from-jsonl` | JSON array from one value per line, accepting LF and CRLF |
+
+Send a JSON body such as `{"value":"[2,1]"}`. Read the output string from `data.result`. An empty array converts to an empty file and back. Invalid records return HTTP 400 with a one-based line number in `status.description`. JSON parsing rejects duplicate keys and trailing values.
+
 ## Additional developer helper APIs
 
 The service now also includes:

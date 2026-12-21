@@ -52,6 +52,27 @@ public class JsonToolController {
 				"JSON minified successfully");
 	}
 
+	@PostMapping("/sort-keys")
+	public ApiResponse<JsonValueResponse> sortKeys(@RequestBody JsonValueRequest request) {
+		return apiResponseFactory.success(
+				new JsonValueResponse("Sort JSON Keys", jsonToolService.sortKeys(request.value())),
+				"Sort JSON Keys completed successfully");
+	}
+
+	@PostMapping("/to-jsonl")
+	public ApiResponse<JsonValueResponse> toJsonLines(@RequestBody JsonValueRequest request) {
+		return apiResponseFactory.success(
+				new JsonValueResponse("JSON to JSON Lines", jsonToolService.toJsonLines(request.value())),
+				"JSON to JSON Lines completed successfully");
+	}
+
+	@PostMapping("/from-jsonl")
+	public ApiResponse<JsonValueResponse> fromJsonLines(@RequestBody JsonValueRequest request) {
+		return apiResponseFactory.success(
+				new JsonValueResponse("JSON Lines to JSON", jsonToolService.fromJsonLines(request.value())),
+				"JSON Lines to JSON completed successfully");
+	}
+
 	@PostMapping("/validate")
 	public ApiResponse<JsonValidationResponse> validateJson(@RequestBody JsonValueRequest request) {
 		boolean valid = jsonToolService.isValidJson(request.value());
